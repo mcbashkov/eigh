@@ -16,3 +16,14 @@ export function formatCurrency(value: number, currency: string = "USD") {
     maximumFractionDigits: fractionDigits,
   }).format(value);
 }
+
+/** Seconds as m:ss, or h:mm:ss from an hour up. */
+export function formatDuration(totalSeconds: number) {
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = String(totalSeconds % 60).padStart(2, "0");
+
+  return hours > 0
+    ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}`
+    : `${minutes}:${seconds}`;
+}

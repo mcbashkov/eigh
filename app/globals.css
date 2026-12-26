@@ -189,7 +189,7 @@
         @apply flex h-full items-center;
 
         .nav-link {
-          @apply px-6 py-5 flex items-center transition-all hover:text-white font-medium h-full text-purple-100 cursor-pointer;
+          @apply px-6 py-5 flex items-center transition-all hover:text-white font-medium h-full text-purple-100 cursor-pointer max-sm:px-1.5 max-sm:text-sm;
         }
 
         .nav-link.is-active {
@@ -921,6 +921,320 @@
 
       .time-cell {
         @apply pr-5;
+      }
+    }
+  }
+
+  #solitaire {
+    /* Wide enough to read, short enough that the table fits a laptop screen. */
+    @apply mx-auto space-y-4;
+    width: min(100%, 58rem, max(20rem, 118dvh - 11rem));
+
+    .toolbar {
+      @apply flex flex-wrap items-center gap-x-6 gap-y-3;
+
+      h1 {
+        @apply text-xl md:text-2xl font-semibold;
+      }
+
+      dl {
+        @apply flex gap-5 max-sm:ml-auto;
+
+        div {
+          @apply flex items-baseline gap-2;
+        }
+
+        dt {
+          @apply text-sm text-purple-100;
+        }
+
+        dd {
+          @apply font-medium tabular-nums;
+        }
+      }
+
+      .actions {
+        @apply flex gap-2 max-sm:w-full sm:ml-auto;
+
+        button {
+          @apply flex items-center justify-center gap-2 rounded-md bg-dark-500 px-3 h-10 text-sm font-medium text-purple-100 cursor-pointer transition-colors hover:bg-dark-400 hover:text-white disabled:pointer-events-none disabled:opacity-45 max-sm:flex-1 whitespace-nowrap;
+
+          svg {
+            @apply size-4;
+          }
+        }
+      }
+    }
+
+    .felt {
+      @apply rounded-xl bg-dark-500 p-2 sm:p-5 min-h-90;
+    }
+
+    .board {
+      --gap: 0.25rem;
+      --fan-cap: 4.6;
+      --card-w: calc((100cqw - 6 * var(--gap)) / 7);
+      --card-h: calc(var(--card-w) * 1.4);
+      --tableau-top: calc(var(--card-h) + 1rem);
+      @apply relative isolate select-none;
+      height: calc(var(--tableau-top) + var(--card-h) * (1 + min(var(--extent), var(--fan-cap))));
+      transition: height 200ms ease-out;
+
+      @variant sm {
+        --gap: 0.875rem;
+        --fan-cap: 2.7;
+        --tableau-top: calc(var(--card-h) + 1.5rem);
+      }
+    }
+
+    .felt {
+      /* The board measures itself against this box, padding excluded. */
+      container-type: inline-size;
+    }
+
+    .stock,
+    .slot,
+    .card {
+      @apply absolute left-0 top-0 grid place-items-center;
+      width: var(--card-w);
+      height: var(--card-h);
+      border-radius: calc(var(--card-w) * 0.085);
+    }
+
+    .stock {
+      @apply cursor-pointer border border-purple-100/25 text-purple-100/60 hover:text-white;
+      z-index: 200;
+
+      svg {
+        width: 34%;
+        height: auto;
+      }
+    }
+
+    .slot {
+      @apply border border-purple-100/25 text-purple-100/25;
+      transform: translate(calc(var(--column) * (var(--card-w) + var(--gap))), 0);
+
+      svg {
+        width: 42%;
+      }
+
+      &.is-column {
+        height: calc(var(--card-h) + var(--reach));
+        top: var(--tableau-top);
+
+        &:not(.is-empty) {
+          @apply border-transparent;
+        }
+      }
+    }
+
+    /* The empty columns make room for the result. */
+    .is-won .is-column {
+      @apply invisible;
+    }
+
+    .card {
+      @apply cursor-default;
+      transform: translate(
+        calc(var(--column) * (var(--card-w) + var(--gap)) + var(--shift) * var(--card-w)),
+        var(--top)
+      );
+      transition: transform 220ms cubic-bezier(0.2, 0.7, 0.3, 1);
+      perspective: 50rem;
+
+      &:not(:disabled) {
+        @apply cursor-grab;
+        /* Lets a finger drag the card instead of scrolling the page. */
+        touch-action: none;
+      }
+
+      &.is-dragging {
+        @apply cursor-grabbing;
+        transform: translate(
+          calc(
+            var(--column) * (var(--card-w) + var(--gap)) + var(--shift) * var(--card-w) +
+              var(--drag-x, 0px)
+          ),
+          calc(var(--top) + var(--drag-y, 0px))
+        );
+        transition: none;
+
+        .card-face {
+          box-shadow: 0 0.6rem 1.4rem rgb(0 5 16 / 0.45);
+        }
+      }
+    }
+
+    .is-locked .card {
+      @apply pointer-events-none;
+    }
+
+    .card-inner {
+      @apply relative size-full;
+      border-radius: inherit;
+      transform-style: preserve-3d;
+      transition: transform 260ms ease-out;
+    }
+
+    .is-face-up .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-back,
+    .card-face {
+      @apply absolute inset-0 overflow-hidden;
+      border-radius: inherit;
+      backface-visibility: hidden;
+    }
+
+    .card-back {
+      border: calc(var(--card-w) * 0.045) solid #e9edf7;
+      background: #14203a
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='%232b8d49' stroke-width='2'%3E%3Cpath d='M20 1 39 20 20 39 1 20Z M20 10 30 20 20 30 10 20Z M0 11 9 20 0 29 M40 11 31 20 40 29 M11 0 20 9 29 0 M11 40 20 31 29 40'/%3E%3C/svg%3E")
+        center / calc(var(--card-w) * 0.2275) auto;
+      box-shadow: 0 0 0 1px rgb(0 5 16 / 0.35);
+    }
+
+    .card-face {
+      @apply bg-[#f4f6fb] text-[#141a22];
+      transform: rotateY(180deg);
+      box-shadow: 0 0 0 1px rgb(0 5 16 / 0.35);
+    }
+
+    .is-red .card-face {
+      @apply text-[#cf2e2a];
+    }
+
+    .card-index {
+      @apply absolute flex items-center font-semibold leading-none tracking-tight;
+      top: 5%;
+      left: 7%;
+      gap: calc(var(--card-w) * 0.05);
+      font-size: calc(var(--card-w) * 0.3);
+
+      svg {
+        width: calc(var(--card-w) * 0.2);
+      }
+    }
+
+    .card-suit {
+      @apply absolute;
+      right: 8%;
+      bottom: 7%;
+      width: 56%;
+
+      &.is-ace {
+        right: 14%;
+        bottom: 14%;
+        width: 72%;
+      }
+    }
+
+    .card-court {
+      @apply absolute grid place-items-center font-bold leading-none text-[#f4f6fb] bg-[#141a22];
+      inset: 34% 8% 6% 8%;
+      border-radius: calc(var(--card-w) * 0.05);
+      font-size: calc(var(--card-w) * 0.62);
+    }
+
+    .is-red .card-court {
+      @apply bg-[#cf2e2a];
+    }
+
+    .is-hinted,
+    .stock:focus-visible,
+    .card:focus-visible {
+      outline: max(2px, calc(var(--card-w) * 0.035)) solid var(--yellow-500);
+      outline-offset: 1px;
+    }
+
+    .stock:focus-visible,
+    .card:focus-visible {
+      outline-color: var(--green-500);
+    }
+
+    .finish {
+      @apply absolute bottom-4 left-1/2 z-10 flex h-11 -translate-x-1/2 cursor-pointer items-center gap-2 rounded-md bg-green-500 px-5 font-semibold text-dark-900 transition-colors hover:bg-green-300;
+
+      svg {
+        @apply size-5;
+      }
+    }
+
+    .victory {
+      @apply absolute inset-x-4 bottom-12 sm:bottom-24 z-10 flex flex-col items-center gap-2 text-center;
+
+      h2 {
+        @apply text-4xl sm:text-6xl font-semibold tracking-tight;
+      }
+
+      p {
+        @apply text-purple-100;
+      }
+
+      button {
+        @apply mt-3 h-11 cursor-pointer rounded-md bg-green-500 px-5 font-semibold text-dark-900 transition-colors hover:bg-green-300;
+      }
+    }
+
+    .notes {
+      @apply flex flex-wrap justify-between gap-x-6 gap-y-1 text-sm text-purple-100;
+    }
+
+    .shortcuts {
+      @apply text-sm text-purple-100 max-sm:hidden;
+
+      summary {
+        @apply w-fit cursor-pointer hover:text-white;
+      }
+
+      ul {
+        @apply mt-2 space-y-1.5;
+      }
+
+      kbd {
+        @apply rounded bg-dark-400 px-1.5 py-0.5 font-sans text-xs text-white;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .board,
+      .card,
+      .card-inner {
+        transition: none;
+      }
+    }
+  }
+
+  #solitaire-dialog {
+    @apply fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl bg-dark-400 p-6;
+
+    .title {
+      @apply text-xl font-semibold;
+    }
+
+    .description {
+      @apply mt-1 text-purple-100;
+    }
+
+    .choices {
+      @apply mt-5 grid grid-cols-2 gap-3;
+
+      button {
+        @apply flex cursor-pointer flex-col gap-1 rounded-lg bg-dark-500 p-4 text-left transition-colors hover:bg-purple-600;
+      }
+
+      span {
+        @apply text-sm text-purple-100;
+      }
+    }
+
+    .footer {
+      @apply mt-5 flex justify-end gap-2;
+
+      button {
+        @apply h-10 cursor-pointer rounded-md px-3 text-sm font-medium text-purple-100 transition-colors hover:bg-dark-500 hover:text-white;
       }
     }
   }

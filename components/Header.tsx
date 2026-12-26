@@ -15,8 +15,14 @@ const Header = () => {
   return (
     <header>
       <div className="main-container inner">
-        <Link href="/">
-          <Image src="/logo.svg" alt="EIGH logo" width={132} height={40} />
+        <Link href="/" className="shrink-0">
+          <Image
+            src="/logo.svg"
+            alt="EIGH logo"
+            width={132}
+            height={40}
+            className="max-sm:h-auto max-sm:w-24"
+          />
         </Link>
 
         <nav>
@@ -42,6 +48,13 @@ const Header = () => {
             className={cn("nav-link", { "is-active": pathname.startsWith("/coins") })}
           >
             All Coins
+          </Link>
+
+          <Link
+            href="/solitaire"
+            className={cn("nav-link", { "is-active": pathname.startsWith("/solitaire") })}
+          >
+            Solitaire
           </Link>
         </nav>
       </div>
