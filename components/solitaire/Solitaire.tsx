@@ -5,10 +5,11 @@ import { ChevronsUp, Lightbulb, Plus, Undo2 } from "lucide-react";
 import Board from "@/components/solitaire/Board";
 import NewGameDialog from "@/components/solitaire/NewGameDialog";
 import { useSolitaire } from "@/components/solitaire/useSolitaire";
-import { randomSeed, type DrawCount } from "@/lib/solitaire";
+import type { DrawCount } from "@/lib/solitaire";
+import { dealWinnable } from "@/lib/solitaire-solver";
 import { cn, formatDuration } from "@/lib/utils";
 
-const HELP = "Tap a card to move it, or drag it where you want it.";
+const HELP = "Every deal can be won. Tap a card to move it, or drag it where you want it.";
 
 const Solitaire = () => {
   const { state, dispatch, game, won, canUndo, canFinish } = useSolitaire();
@@ -16,7 +17,7 @@ const Solitaire = () => {
   const { draw, elapsed, finishing, hint, log, message, moved, stats } = state;
 
   const startNewGame = (count: DrawCount) => {
-    dispatch({ type: "new", seed: randomSeed(), draw: count });
+    dispatch({ type: "new", ...dealWinnable(count), draw: count });
     setIsDialogOpen(false);
   };
 

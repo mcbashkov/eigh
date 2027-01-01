@@ -4,19 +4,19 @@ import {
   canAutoFinish,
   cardName,
   deal,
-  findHint,
   isLegal,
+  isSameMove,
   isWon,
   movedCardIds,
   nextFinishMove,
   pileOf,
-  randomSeed,
   replay,
   type DrawCount,
   type Game,
   type Move,
   type PileRef,
 } from "@/lib/solitaire";
+import { dealWinnable, solve, undosToWinnable } from "@/lib/solitaire-solver";
 import { formatDuration } from "@/lib/utils";
 
 const STORAGE_KEY = "eigh:solitaire:v1";
@@ -47,6 +47,8 @@ export interface SolitaireState extends Omit<SavedGame, "log"> {
   log: Move[];
   /** Every position so far; the last one is on the table. */
   states: Game[];
+  /** Moves that win from here, while they are known. */
+  line: Move[] | null;
   /** Cards that changed place in the latest step, drawn above the others while they travel. */
   moved: string[];
   hint: Move | null;
@@ -60,7 +62,7 @@ export type SolitaireAction =
   | { type: "hint" }
   | { type: "say"; text: string }
   | { type: "settle"; ids: string[] }
-  | { type: "new"; seed: number; draw: DrawCount }
+  | { type: "new"; seed: number; line: Move[]; draw: DrawCount }
   | { type: "restart" }
   | { type: "finish" }
   | { type: "finishStep" }
@@ -97,17 +99,17 @@ function announce(before: Game, after: Game, move: Move) {
   );
 }
 
-function fresh(
-  seed: number,
-  draw: DrawCount,
-  stats: Stats,
-  previous?: SolitaireState,
-): SolitaireState {
+interface FreshGame extends Pick<SolitaireState, "seed" | "draw" | "line" | "stats"> {
+  previous?: SolitaireState;
+}
+
+function fresh({ seed, draw, line, stats, previous }: FreshGame): SolitaireState {
   const game = deal(seed);
 
   return {
     seed,
     draw,
+    line,
     stats,
     log: [],
     states: [game],
@@ -118,6 +120,11 @@ function fresh(
     message: null,
     finishing: false,
   };
+}
+
+function explainDeadEnd(undos: number | null) {
+  if (undos === null) return "No way to win this deal was found. Start a new game.";
+  return `No way to win from here was found. Undo ${undos === 1 ? "1 move" : `${undos} moves`} and you are back in a game you can win.`;
 }
 
 function play(state: SolitaireState, move: Move): SolitaireState {
@@ -141,6 +148,7 @@ function play(state: SolitaireState, move: Move): SolitaireState {
     counted: true,
     log: [...state.log, move],
     states: [...state.states, after],
+    line: state.line?.length && isSameMove(state.line[0], move) ? state.line.slice(1) : null,
     moved: movedCardIds(before, after),
     hint: null,
     message: {
@@ -168,6 +176,7 @@ function reducer(state: SolitaireState, action: SolitaireAction): SolitaireState
         ...state,
         states,
         log: state.log.slice(0, -1),
+        line: state.line && [state.log[state.log.length - 1], ...state.line],
         moved: movedCardIds(game, states[states.length - 1]),
         hint: null,
         message: { text: "Move undone", quiet: true },
@@ -177,12 +186,12 @@ function reducer(state: SolitaireState, action: SolitaireAction): SolitaireState
 
     case "hint": {
       if (state.finishing || isWon(game)) return state;
-      const hint = findHint(game, state.draw);
-      const text = hint
-        ? `Try this: ${describe(game, hint)}.`
-        : "No useful move in sight. Undo a few moves or start a new game.";
+      const line = state.line ?? solve(game, state.draw);
+      const text = line
+        ? `Try this: ${describe(game, line[0])}.`
+        : explainDeadEnd(undosToWinnable(state.states, state.draw));
 
-      return { ...state, hint, message: { text, quiet: false } };
+      return { ...state, line, hint: line && line[0], message: { text, quiet: false } };
     }
 
     case "say":
@@ -192,12 +201,12 @@ function reducer(state: SolitaireState, action: SolitaireAction): SolitaireState
       return { ...state, moved: action.ids };
 
     case "new":
-      return fresh(action.seed, action.draw, state.stats, state);
+      return fresh({ ...action, stats: state.stats, previous: state });
 
     case "restart":
       // The same deal again is the same game, so it is not counted twice unless it was won.
       return {
-        ...fresh(state.seed, state.draw, state.stats, state),
+        ...fresh({ ...state, line: null, previous: state }),
         counted: state.counted && !isWon(game),
       };
 
@@ -244,16 +253,24 @@ function load(): SolitaireState {
   };
   const states = replaySaved(saved);
 
-  // A finished or unreadable game gives way to a new deal; the record is kept.
-  if (!states || isWon(states[states.length - 1])) return fresh(randomSeed(), draw, stats);
+  if (states && saved.log!.length > 0 && !isWon(states[states.length - 1])) {
+    return {
+      ...fresh({ seed: saved.seed!, draw, stats, line: null }),
+      log: saved.log!,
+      states,
+      elapsed: isCount(saved.elapsed) ? saved.elapsed : 0,
+      counted: Boolean(saved.counted),
+    };
+  }
 
-  return {
-    ...fresh(saved.seed!, draw, stats),
-    log: saved.log!,
-    states,
-    elapsed: isCount(saved.elapsed) ? saved.elapsed : 0,
-    counted: Boolean(saved.counted),
-  };
+  // A deal nobody has touched stays, as long as it can be won. Anything else makes way for a new
+  // one, and the record is kept.
+  const line = states?.length === 1 ? solve(states[0], draw) : null;
+  if (line) {
+    return { ...fresh({ seed: saved.seed!, draw, stats, line }), counted: Boolean(saved.counted) };
+  }
+
+  return fresh({ ...dealWinnable(draw), draw, stats });
 }
 
 /** Runs one game and keeps it in this browser. Browser only: the first render reads localStorage. */

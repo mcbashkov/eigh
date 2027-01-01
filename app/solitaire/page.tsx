@@ -4,7 +4,8 @@ import SolitaireLoader from "@/components/solitaire/SolitaireLoader";
 
 export const metadata: Metadata = {
   title: "Solitaire | EIGH",
-  description: "Klondike solitaire with draw one or draw three, hints, undo and a saved game.",
+  description:
+    "Klondike solitaire where every deal can be won, with draw one or draw three, hints and undo.",
 };
 
 const Page = () => (

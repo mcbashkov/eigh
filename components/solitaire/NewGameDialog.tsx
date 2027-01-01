@@ -25,8 +25,8 @@ const NewGameDialog = ({
         <Dialog.Title className="title">New game</Dialog.Title>
         <Dialog.Description className="description">
           {inProgress
-            ? "This ends the game you are playing. How many cards should the stock turn over?"
-            : "How many cards should the stock turn over at a time?"}
+            ? "This ends the game you are playing. The next deal can be won too. How many cards should the stock turn over?"
+            : "Every deal can be won. How many cards should the stock turn over at a time?"}
         </Dialog.Description>
 
         <div className="choices">

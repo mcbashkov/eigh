@@ -49,6 +49,11 @@ export const cardName = (card: Pick<Card, "suit" | "rank">) =>
 export const pileKey = (ref: PileRef) =>
   ref.type === "foundation" || ref.type === "tableau" ? `${ref.type[0]}${ref.index}` : ref.type;
 
+export const isSameMove = (a: Move, b: Move) =>
+  a.kind === "move" && b.kind === "move"
+    ? pileKey(a.from) === pileKey(b.from) && pileKey(a.to) === pileKey(b.to) && a.count === b.count
+    : a.kind === b.kind;
+
 export const randomSeed = () => Math.floor(Math.random() * 0x7fffffff);
 
 /** Small seeded generator (mulberry32) so a deal can be replayed from its seed. */
@@ -276,64 +281,6 @@ function findFoundationMove(game: Game): Move | null {
   }
 
   return best?.move ?? null;
-}
-
-function findTableauMove(game: Game, from: PileRef, count: number): Move | null {
-  for (let index = 0; index < TABLEAU_COLUMNS; index++) {
-    const move: Move = { kind: "move", from, to: { type: "tableau", index }, count };
-    if (isLegal(game, move) && !isIdleShuffle(game, from, count, move.to)) return move;
-  }
-
-  return null;
-}
-
-/** True when turning through the stock would bring a playable card to the top of the waste. */
-function stockHoldsAPlay(game: Game, draw: DrawCount) {
-  let current = game;
-  // One pass through what is left of the stock, then one full pass after turning the waste over.
-  const turns = Math.ceil((game.stock.length * 2 + game.waste.length) / draw) + 1;
-
-  for (let turn = 0; turn < turns; turn++) {
-    if (current.stock.length > 0) current = applyMove(current, { kind: "draw", count: draw });
-    else if (current.waste.length > 0) current = applyMove(current, { kind: "recycle" });
-    else return false;
-
-    const top = topOf(current.waste);
-    if (!top) continue;
-
-    const from: PileRef = { type: "waste" };
-    if (isLegal(current, { kind: "move", from, to: foundationFor(top), count: 1 })) return true;
-    if (findTableauMove(current, from, 1)) return true;
-  }
-
-  return false;
-}
-
-/** Suggests a move that makes progress, or null when nothing obvious is left. */
-export function findHint(game: Game, draw: DrawCount): Move | null {
-  const toFoundation = findFoundationMove(game);
-  if (toFoundation) return toFoundation;
-
-  // Moving a whole face-up run uncovers the face-down card beneath it.
-  for (let index = 0; index < TABLEAU_COLUMNS; index++) {
-    const column = game.tableau[index];
-    const run = faceUpCount(column);
-    if (run === 0 || run === column.length) continue;
-
-    const move = findTableauMove(game, { type: "tableau", index }, run);
-    if (move) return move;
-  }
-
-  if (game.waste.length > 0) {
-    const move = findTableauMove(game, { type: "waste" }, 1);
-    if (move) return move;
-  }
-
-  if (stockHoldsAPlay(game, draw)) {
-    return game.stock.length > 0 ? { kind: "draw", count: draw } : { kind: "recycle" };
-  }
-
-  return null;
 }
 
 /**
