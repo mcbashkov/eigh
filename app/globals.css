@@ -926,19 +926,139 @@
   }
 
   #solitaire {
-    /* Wide enough to read, short enough that the table fits a laptop screen. */
+    /* Cards are as wide in every game: readable, but small enough for a laptop screen. */
+    --scale: calc(var(--columns, 7) / 7);
     @apply mx-auto space-y-4;
-    width: min(100%, 58rem, max(20rem, 118dvh - 11rem));
+    width: min(100%, 58rem * var(--scale), max(20rem, (118dvh - 15rem) * var(--scale)));
+
+    &:has(.menu) {
+      width: min(100%, 64rem);
+    }
+
+    .menu {
+      h1 {
+        @apply text-2xl md:text-3xl font-semibold;
+      }
+
+      .games {
+        @apply mt-5 grid grid-cols-4 gap-1;
+
+        a {
+          @apply flex flex-col gap-3 rounded-t-xl px-2 pt-3 pb-3 text-center text-sm font-medium text-purple-100 transition-colors hover:text-white sm:px-6 sm:pt-5 sm:text-lg;
+
+          &.is-active {
+            @apply bg-dark-500 text-white;
+          }
+
+          &:not(.is-active) svg {
+            @apply opacity-55 transition-opacity;
+          }
+
+          &:hover svg {
+            @apply opacity-100;
+          }
+        }
+
+        rect {
+          fill: #14203a;
+          stroke: #2b8d49;
+          stroke-width: 0.7;
+
+          &.is-face-up {
+            fill: #f4f6fb;
+            stroke: var(--dark-500);
+          }
+
+          &.is-slot {
+            fill: none;
+            stroke: var(--purple-100);
+            opacity: 0.35;
+          }
+        }
+      }
+
+      .intro {
+        @apply bg-dark-500 px-4 pt-5 pb-3 text-purple-100 sm:px-6;
+      }
+
+      .levels {
+        @apply grid gap-x-4 rounded-b-xl bg-dark-500 p-2 pt-0 sm:p-3 sm:pt-0 md:grid-flow-col md:grid-cols-2 md:grid-rows-5;
+
+        a {
+          @apply flex items-center gap-4 rounded-lg px-2 py-2 transition-colors hover:bg-dark-400 sm:px-3;
+        }
+
+        strong {
+          @apply block font-semibold;
+        }
+      }
+
+      .pip {
+        @apply grid w-9 shrink-0 place-items-center content-center gap-0.5 rounded-[4px] bg-[#f4f6fb] py-1.5 font-semibold leading-none text-[#141a22];
+
+        &.is-red {
+          @apply text-[#cf2e2a];
+        }
+
+        svg {
+          @apply size-4;
+        }
+      }
+
+      .name {
+        @apply min-w-0 flex-1;
+
+        span {
+          @apply block text-sm text-purple-100;
+        }
+      }
+
+      .status {
+        @apply shrink-0 text-right text-sm text-purple-100;
+
+        em {
+          @apply block font-medium not-italic text-green-500;
+        }
+
+        span {
+          @apply block tabular-nums;
+        }
+      }
+
+      .promise {
+        @apply mt-4 max-w-prose text-sm text-purple-100;
+      }
+
+      a:focus-visible {
+        @apply outline-2 -outline-offset-2 outline-green-500;
+      }
+    }
 
     .toolbar {
       @apply flex flex-wrap items-center gap-x-6 gap-y-3;
 
+      .title {
+        @apply flex items-center gap-4 max-sm:contents;
+
+        a {
+          @apply flex h-10 items-center gap-1.5 rounded-md pr-2 text-sm font-medium text-purple-100 transition-colors hover:text-white;
+
+          svg {
+            @apply size-4;
+          }
+        }
+      }
+
       h1 {
-        @apply text-xl md:text-2xl font-semibold;
+        @apply text-xl font-semibold max-sm:order-1 max-sm:-mt-3 max-sm:w-full;
+
+        span {
+          @apply ml-1 font-normal text-purple-100;
+        }
       }
 
       dl {
-        @apply flex gap-5 max-sm:ml-auto;
+        @apply flex gap-5 max-sm:ml-auto max-sm:gap-4;
 
         div {
           @apply flex items-baseline gap-2;
@@ -954,7 +1074,7 @@
       }
 
       .actions {
-        @apply flex gap-2 max-sm:w-full sm:ml-auto;
+        @apply flex gap-2 max-sm:order-2 max-sm:w-full sm:ml-auto;
 
         button {
           @apply flex items-center justify-center gap-2 rounded-md bg-dark-500 px-3 h-10 text-sm font-medium text-purple-100 cursor-pointer transition-colors hover:bg-dark-400 hover:text-white disabled:pointer-events-none disabled:opacity-45 max-sm:flex-1 whitespace-nowrap;
@@ -966,24 +1086,70 @@
       }
     }
 
+    .playfield {
+      @apply relative;
+    }
+
     .felt {
       @apply rounded-xl bg-dark-500 p-2 sm:p-5 min-h-90;
     }
 
+    .failure {
+      @apply grid min-h-80 place-content-center justify-items-center gap-3 p-4 text-center;
+
+      button {
+        @apply h-10 cursor-pointer rounded-md bg-dark-400 px-4 text-sm font-medium hover:bg-purple-600;
+      }
+    }
+
     .board {
-      --gap: 0.25rem;
+      /* Of a card: its height to its width, and the step between two cards in a column. */
+      --ratio: 1.4;
+      --step: 0.27;
       --fan-cap: 4.6;
-      --card-w: calc((100cqw - 6 * var(--gap)) / 7);
-      --card-h: calc(var(--card-w) * 1.4);
-      --tableau-top: calc(var(--card-h) + 1rem);
+      --index: 0.3;
+      --index-suit: 0.2;
+      --gap: 0.25rem;
+      --card-w: calc((100cqw - (var(--columns) - 1) * var(--gap)) / var(--columns));
+      --card-h: calc(var(--card-w) * var(--ratio));
+      --second-row: calc(var(--card-h) + 1rem);
       @apply relative isolate select-none;
-      height: calc(var(--tableau-top) + var(--card-h) * (1 + min(var(--extent), var(--fan-cap))));
       transition: height 200ms ease-out;
 
+      /* Ten columns make small cards on a phone, so more of each one goes to its index. */
+      &[data-columns="8"] {
+        --gap: 0.1875rem;
+        --ratio: 1.45;
+        --step: 0.3;
+        --fan-cap: 6;
+        --index: 0.36;
+        --index-suit: 0.24;
+      }
+
+      &[data-columns="10"] {
+        --gap: 0.125rem;
+        --ratio: 1.5;
+        --step: 0.36;
+        --fan-cap: 9;
+        --index: 0.44;
+        --index-suit: 0.34;
+      }
+
       @variant sm {
-        --gap: 0.875rem;
-        --fan-cap: 2.7;
-        --tableau-top: calc(var(--card-h) + 1.5rem);
+        &,
+        &[data-columns] {
+          --ratio: 1.4;
+          --step: 0.27;
+          --fan-cap: 2.7;
+          --index: 0.3;
+          --index-suit: 0.2;
+          --gap: 0.875rem;
+          --second-row: calc(var(--card-h) + 1.5rem);
+        }
+
+        &:not([data-columns="7"]) {
+          --fan-cap: 3.3;
+        }
       }
     }
 
@@ -1002,11 +1168,13 @@
     }
 
     .stock {
+      width: calc(var(--card-w) * (1 + var(--overhang)));
       @apply cursor-pointer border border-purple-100/25 text-purple-100/60 hover:text-white;
-      z-index: 200;
+      /* Above cards on their way to the stock, below ones being dragged. */
+      z-index: 450;
 
       svg {
-        width: 34%;
+        width: calc(var(--card-w) * 0.34);
         height: auto;
       }
     }
@@ -1021,7 +1189,7 @@
 
       &.is-column {
         height: calc(var(--card-h) + var(--reach));
-        top: var(--tableau-top);
+        top: var(--second-row);
 
         &:not(.is-empty) {
           @apply border-transparent;
@@ -1106,15 +1274,20 @@
       @apply text-[#cf2e2a];
     }
 
+    /* In the pyramid most cards are in view but only the uncovered ones can be used. */
+    .in-pairs .card:disabled .card-face {
+      @apply bg-[#98a0b3];
+    }
+
     .card-index {
       @apply absolute flex items-center font-semibold leading-none tracking-tight;
       top: 5%;
       left: 7%;
       gap: calc(var(--card-w) * 0.05);
-      font-size: calc(var(--card-w) * 0.3);
+      font-size: calc(var(--card-w) * var(--index));
 
       svg {
-        width: calc(var(--card-w) * 0.2);
+        width: calc(var(--card-w) * var(--index-suit));
       }
     }
 
@@ -1142,6 +1315,11 @@
       @apply bg-[#cf2e2a];
     }
 
+    .is-selected .card-inner {
+      translate: 0 -6%;
+    }
+
+    .is-selected,
     .is-hinted,
     .stock:focus-visible,
     .card:focus-visible {
@@ -1149,6 +1327,7 @@
       outline-offset: 1px;
     }
 
+    .is-selected,
     .stock:focus-visible,
     .card:focus-visible {
       outline-color: var(--green-500);
@@ -1173,8 +1352,21 @@
         @apply text-purple-100;
       }
 
+      div {
+        @apply mt-3 flex flex-wrap items-center justify-center gap-2;
+      }
+
+      button,
+      a {
+        @apply flex h-11 cursor-pointer items-center rounded-md px-5 font-semibold transition-colors;
+      }
+
       button {
-        @apply mt-3 h-11 cursor-pointer rounded-md bg-green-500 px-5 font-semibold text-dark-900 transition-colors hover:bg-green-300;
+        @apply bg-green-500 text-dark-900 hover:bg-green-300;
+      }
+
+      a {
+        @apply bg-dark-400 hover:bg-purple-600;
       }
     }
 

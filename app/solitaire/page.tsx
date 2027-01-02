@@ -5,7 +5,7 @@ import SolitaireLoader from "@/components/solitaire/SolitaireLoader";
 export const metadata: Metadata = {
   title: "Solitaire | EIGH",
   description:
-    "Klondike solitaire where every deal can be won, with draw one or draw three, hints and undo.",
+    "Klondike, FreeCell, Spider and Pyramid solitaire on ten levels, where every deal can be won.",
 };
 
 const Page = () => (

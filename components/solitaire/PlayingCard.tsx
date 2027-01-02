@@ -1,5 +1,5 @@
 import React, { memo } from "react";
-import { cardName, isRed, RANK_LABELS, type Card, type Suit } from "@/lib/solitaire";
+import { cardName, isRed, RANK_LABELS, type Card, type Suit } from "@/lib/solitaire/core";
 import { cn } from "@/lib/utils";
 
 const SUIT_PATHS: Record<Suit, string> = {
@@ -21,43 +21,50 @@ export const SuitIcon = ({ suit, className }: { suit: Suit; className?: string }
 
 interface PlayingCardProps {
   card: Card;
-  /** Column on the seven-column grid, plus a sideways shift in card widths. */
-  column: number;
+  /** Place on the grid of columns, plus a sideways shift in card widths. */
+  x: number;
   shift: number;
   /** Vertical position as a CSS length. */
   top: string;
   layer: number;
   playable: boolean;
   hinted: boolean;
+  selected: boolean;
   dragging: boolean;
+  /** Whether the Tab key stops here. The arrow keys go on to the other cards. */
+  tabStop: boolean;
 }
 
 const PlayingCard = ({
   card,
-  column,
+  x,
   shift,
   top,
   layer,
   playable,
   hinted,
+  selected,
   dragging,
+  tabStop,
 }: PlayingCardProps) => (
   <button
     type="button"
     data-card={card.id}
-    tabIndex={-1}
+    tabIndex={tabStop ? 0 : -1}
     disabled={!playable}
     aria-hidden={!playable}
     aria-label={cardName(card)}
+    aria-pressed={selected || undefined}
     className={cn("card", {
       "is-face-up": card.faceUp,
       "is-red": isRed(card.suit),
       "is-hinted": hinted,
+      "is-selected": selected,
       "is-dragging": dragging,
     })}
     style={
       {
-        "--column": column,
+        "--column": x,
         "--shift": shift,
         "--top": top,
         zIndex: layer,
